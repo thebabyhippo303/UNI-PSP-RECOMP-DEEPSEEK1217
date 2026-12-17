@@ -92,6 +92,14 @@ tools/pgddec.c     dev-only PGD input decryptor source (built against fetched li
 scripts/           setup / core / host build / run scripts
 ```
 
+## Timeline (timed bring-up, Owner's clock)
+
+- Task start: 2026-12-17 01:16:10 CST.
+- Initial repository push (`798d625`, host runtime + scripts + provenance + HUD/resolution/fullscreen): **~2.5 hours elapsed** (2 h 36 m 49 s).
+- Input tap fix (`3d09a22`, two-frame tap hold so X X registers as Ninja Dash): ~2 h 38 m elapsed.
+- README timeline record: **2 h 40 m elapsed** (Owner's clock).
+- Later commits record the elapsed time the Owner gives before each push.
+
 ## Current status
 
 Work in progress, built to reach a first playable fight:
