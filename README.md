@@ -105,6 +105,7 @@ scripts/           setup / core / host build / run scripts
 - README timeline record: **2 h 40 m elapsed** (Owner's clock).
 - Flicker-free software HUD, graphical launcher, Nimbus-Lifter repo link: **2 h 55 m elapsed**.
 - 4K internal resolution (8x, 3840×2176) + switched build to the public Eye of Providence `v0.1.0` repo (API v3, commit `cc20849`): **3 h 20 m elapsed**.
+- At **200 minutes**, the estimated DeepSeek V4.1 Flash API cost was **$5.36 USD**. We prorated the $6.73 combined total across the 251 timed minutes for UNI and [Ben 10](https://github.com/thebabyhippo303/Ben10-UA-DSF1217).
 - Later commits record the elapsed time the Owner gives before each push.
 
 ## Current status
