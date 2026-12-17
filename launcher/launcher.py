@@ -16,7 +16,7 @@ REPO_URL = "https://github.com/thebabyhippo303/UNI-PSP-RECOMP-DEEPSEEK1217"
 
 DEFAULTS = {"iso": "", "scale": 1, "window": "960x544", "fullscreen": False, "hud": True}
 WINDOW_SIZES = ["960x544", "1280x720", "1440x816", "1728x972"]
-SCALES = [(1, "480x272"), (2, "960x544"), (3, "1440x816"), (4, "1920x1088")]
+SCALES = [(1, "480x272"), (2, "960x544"), (3, "1440x816"), (4, "1920x1088"), (6, "2880x1632"), (8, "3840x2176 4K")]
 
 CSS = b"""
 * { font-family: "DejaVu Sans", "Noto Sans", sans-serif; }
@@ -45,8 +45,8 @@ button.ghost {
 button.ghost:hover { background-color: #222b3e; border-color: #3a4760; }
 button.seg {
   background-color: #1a2130; color: #b6c2d4; border: 1px solid #2b3548;
-  border-radius: 10px; padding: 8px 0; font-size: 13px; font-weight: 700;
-  box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; min-width: 64px;
+  border-radius: 10px; padding: 8px 0; font-size: 12px; font-weight: 700;
+  box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; min-width: 48px;
 }
 button.seg:hover { background-color: #222b3e; }
 button.seg:checked {
@@ -328,14 +328,14 @@ class Launcher(Gtk.Window):
         segs = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         self.scale_buttons = {}
         for val, sub in SCALES:
-            b = Gtk.ToggleButton(label=f"{val}x")
+            b = Gtk.ToggleButton(label="4K" if val == 8 else f"{val}x")
             b.set_relief(Gtk.ReliefStyle.NONE)
             b.get_style_context().add_class("seg")
             b.connect("clicked", self.on_scale, val)
             self.scale_buttons[val] = b
             segs.pack_start(b, True, True, 0)
         row.pack_start(segs, False, False, 0)
-        sub = Gtk.Label(label="1x 480x272  ·  2x 960x544  ·  3x 1440x816  ·  4x 1920x1088")
+        sub = Gtk.Label(label="1x 480×272 · 2x 960×544 · 3x 1440×816 · 4x 1920×1088 · 6x 2880×1632 · 4K 3840×2176")
         sub.set_halign(Gtk.Align.START); sub.get_style_context().add_class("dim")
         row.pack_start(sub, False, False, 0)
         inner.pack_start(row, False, False, 0)

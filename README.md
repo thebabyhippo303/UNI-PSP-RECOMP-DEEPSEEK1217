@@ -19,7 +19,7 @@ This repo contains **only our own source and scripts**. It ships no ISO, no decr
 - `clang-20` (or `clang`), `gcc`, `cmake`, `make`, `git`, `7z` (p7zip-full), `curl`, `python3`, `Xvfb`
 - Development packages: X11 (`libx11-dev`), libpng (`libpng-dev`), pthread, dl
 - [Nimbus Lifter Kit 07](https://github.com/thebabyhippo303/Nimbus-Lifter) (`nimbus-lifter-07` checkout; set `NIMBUS_LIFTER`; first use of the lifter is this repo)
-- Eye of Providence v0.1 release tree (set `EOP_DIR`, default `~/eye-of-providence-release`)
+- [Eye of Providence v0.1](https://github.com/thebabyhippo303/eye-of-providence) (set `EOP_DIR`, or let `scripts/build_eop.sh` clone tag `v0.1.0`, bootstrap Dawn/dav1d and build `libsagas_live_graphics.so`; ~25 min first build)
 - About 4 GB free disk for the lifted core and decrypted install data
 
 ## Quick start
@@ -45,6 +45,7 @@ Individual steps:
 | Script | What it does |
 |---|---|
 | `scripts/setup.sh` | Clones/builds `hashi-lib` into `tools/`, downloads PPSSPP v2.0.1 AppImage (black-box, only to dump the decrypted EBOOT of your own disc), fetches PPSSPP `libkirk` sources at build time and builds `tools/pgddec`, locates the Lifter Kit and Eye of Providence |
+| `scripts/build_eop.sh` | Clones the public Eye of Providence `v0.1.0` repo if needed, bootstraps its Dawn/dav1d dependencies and builds `libsagas_live_graphics.so` |
 | `scripts/make_core.sh ISO [--force]` | Runs PPSSPP briefly with `DumpFileTypes=1` to obtain `work/ULUS10582.elf`; runs `nimbus-lift --target psp --input ... --out lift --units 64`; verifies `SOURCE-SHA256SUMS` and compiles `lift/source/lifted.o`; decrypts `PSP_GAME/INSDIR/0007.BIN` and `0012.BIN` into `work/decrypted/` |
 | `scripts/build_host.sh` | Compiles `host/*.c` and links against `lift/source/lifted.o`, hashi-lib and Eye of Providence |
 | `scripts/run.sh ISO [opts]` | Launches `build/nimbus_impact_host` with the lifted core, your ISO, the memory-stick folder and decrypted inputs |
@@ -73,7 +74,7 @@ Host features:
 | Key | Action |
 |---|---|
 | `F1` | Toggle the performance HUD (FPS, frame time, emulation time, internal resolution, window size) |
-| `F2` | Cycle internal resolution: 1x (480x272) → 2x (960x544) → 3x (1440x816) → 4x (1920x1088) |
+| `F2` | Cycle internal resolution: 1x (480x272) → 2x (960x544) → 3x (1440x816) → 4x (1920x1088) → 6x (2880x1632) → 8x / 4K (3840x2176) |
 | `F11` or `Alt+Enter` | Toggle fullscreen |
 | — | Window is resizable; the picture keeps its aspect ratio with black bars |
 
@@ -103,6 +104,7 @@ scripts/           setup / core / host build / run scripts
 - Input tap fix (`3d09a22`, two-frame tap hold so X X registers as Ninja Dash): ~2 h 38 m elapsed.
 - README timeline record: **2 h 40 m elapsed** (Owner's clock).
 - Flicker-free software HUD, graphical launcher, Nimbus-Lifter repo link: **2 h 55 m elapsed**.
+- 4K internal resolution (8x, 3840×2176) + switched build to the public Eye of Providence `v0.1.0` repo (API v3, commit `cc20849`): **3 h 20 m elapsed**.
 - Later commits record the elapsed time the Owner gives before each push.
 
 ## Current status
@@ -111,7 +113,7 @@ Work in progress, built to reach a first playable fight:
 
 - Boots the game through the splash, title, menus and tutorial into the 3D overworld with working GE rendering and input.
 - Known gaps: audio is silent (ATRAC streams are parsed and paced, PCM is zeroed); several PSP services are stubs; save data is minimal; some mission/battle transitions are still being fixed.
-- Host features implemented: flicker-free software performance HUD (FPS, frame/emu ms, internal resolution, window size), internal resolution selector 1x–4x, fullscreen, resizable aspect-fit window, 2-frame minimum tap hold so X X dashes work, priority-aware thread scheduler, proper lightweight mutexes, 5-second thread-state watchdog in the log.
+- Host features implemented: flicker-free software performance HUD (FPS, frame/emu ms, internal resolution, window size), internal resolution selector 1x–4K (up to 8x, 3840×2176), fullscreen, resizable aspect-fit window, 2-frame minimum tap hold so X X dashes work, priority-aware thread scheduler, proper lightweight mutexes, 5-second thread-state watchdog in the log.
 - Graphical launcher implemented: banner, PLAY, Choose ISO, Build core (streams `scripts/build_all.sh` log), resolution/window/fullscreen/HUD settings, Controls and About & provenance dialogs, GitHub link.
 
 ## License and provenance

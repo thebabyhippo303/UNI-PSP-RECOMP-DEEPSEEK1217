@@ -71,10 +71,25 @@ fi
 echo "$LIFTER" > "$TOOLS/lifter.path"
 echo "== lifter: $LIFTER"
 
-# 5. Eye of Providence v0.1 release (renderer, official tooling, not bundled)
-EOP="${EOP_DIR:-$HOME/eye-of-providence-release}"
-[ -f "$EOP/linux/lib/libsagas_live_graphics.so" ] || { echo "Eye of Providence not found at $EOP (set EOP_DIR)" >&2; exit 1; }
-[ -f "$EOP/source/runtime/nimbus-psp-hle/src/ge/ge_decoder.c" ] || { echo "Eye of Providence source tree incomplete at $EOP" >&2; exit 1; }
+# 5. Eye of Providence v0.1 (renderer, official tooling, not bundled)
+#    Accepts the public repo checkout (https://github.com/thebabyhippo303/eye-of-providence)
+#    or the release tree layout (source/ + linux/). Build the library with scripts/build_eop.sh.
+EOP="${EOP_DIR:-}"
+if [ -z "$EOP" ]; then
+  for cand in "$TOOLS/eye-of-providence" "$HOME/eye-of-providence-public" "$HOME/eye-of-providence" "$HOME/eye-of-providence-release"; do
+    if [ -d "$cand" ]; then EOP="$cand"; break; fi
+  done
+fi
+[ -n "$EOP" ] && [ -d "$EOP" ] || { echo "Eye of Providence not found; set EOP_DIR or run scripts/build_eop.sh" >&2; exit 1; }
+if [ -f "$EOP/include/providence/eop.h" ] && [ -f "$EOP/runtime/nimbus-psp-hle/src/ge/ge_decoder.c" ]; then
+  echo "== eye of providence: $EOP (public repo checkout)"
+  if [ ! -f "$EOP/build/renderer/base/native/sagas/libsagas_live_graphics.so" ] && [ ! -f "$EOP/install/lib/libsagas_live_graphics.so" ]; then
+    echo "   library not built yet: run scripts/build_eop.sh (clones/bootstrap/builds into this tree)"
+  fi
+elif [ -f "$EOP/linux/lib/libsagas_live_graphics.so" ] && [ -f "$EOP/source/runtime/nimbus-psp-hle/src/ge/ge_decoder.c" ]; then
+  echo "== eye of providence: $EOP (release tree layout)"
+else
+  echo "Eye of Providence tree at $EOP has an unknown layout" >&2; exit 1
+fi
 echo "$EOP" > "$TOOLS/eop.path"
-echo "== eye of providence: $EOP"
 echo "setup ok"

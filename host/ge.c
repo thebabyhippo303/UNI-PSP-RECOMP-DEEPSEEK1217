@@ -19,7 +19,8 @@
 
 #define WWIN 960
 #define HWIN 544
-#define MAX_SCALE 4
+#define MAX_SCALE 8
+static const int kScaleSteps[] = { 1, 2, 3, 4, 6, 8 };
 
 typedef struct HostGe {
   NgeDecoder* dec;
