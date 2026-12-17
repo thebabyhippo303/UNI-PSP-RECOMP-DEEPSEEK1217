@@ -9,9 +9,23 @@ A Linux native static-recomp test port of **Naruto Shippuden: Ultimate Ninja Imp
 
 License: **GPL-3.0** for our contributions. Official tooling lives in its own repositories. See [PROVENANCE.md](PROVENANCE.md).
 
-## No game code or assets are in this repository
+[Quick start](#quick-start) · [Launcher](#launcher) · [Controls](#controls) · [Current status](#current-status)
 
-This repo contains **only our own source and scripts**. It ships no ISO, no decrypted executable, no lifted core, no decrypted install data and no third-party binaries. The build scripts derive everything locally from **your own copy of the game disc** and the official tooling installed on your machine.
+## Ultimate Road gameplay
+
+<p align="center">
+  <a href="docs/screenshots/ultimate-road.png"><img src="docs/screenshots/ultimate-road.png" width="49%" alt="Naruto opens a treasure chest on the Ultimate Road map and reveals the next mission"></a>
+  <a href="docs/screenshots/mission-start.png"><img src="docs/screenshots/mission-start.png" width="49%" alt="The Mission Start banner appears over Naruto in the training field"></a>
+  <br>
+  <a href="docs/screenshots/jump.png"><img src="docs/screenshots/jump.png" width="49%" alt="Naruto jumps above the path during the first movement exercise"></a>
+  <a href="docs/screenshots/ninja-dash.png"><img src="docs/screenshots/ninja-dash.png" width="49%" alt="White speed trails surround Naruto as he completes the Ninja Dash exercise"></a>
+</p>
+
+Captured directly from the Linux port at **2× resolution (960 × 544)**. The route follows the Ultimate Road map into the jump and Ninja Dash lessons in **A Test of Strength**. Select a screenshot to open it at full size.
+
+## Bring your own disc
+
+This repository includes source, scripts and screenshots. It ships no ISO, no decrypted executable, no lifted core, no decrypted install data and no third-party binaries. The build scripts derive everything locally from **your own copy of the game disc** and the official tooling installed on your machine.
 
 ## Requirements
 
@@ -52,6 +66,10 @@ Individual steps:
 | `scripts/launcher.sh` | Opens the GTK3 graphical launcher (`launcher/launcher.py`): PLAY, Choose ISO, Build core, internal resolution, window size, fullscreen, HUD, Controls and About dialogs |
 
 All generated data stays under `work/`, `lift/`, `build/` and `tools/`, which are git-ignored.
+
+## Launcher
+
+![The Ultimate Ninja Impact GTK launcher showing the core, install data and renderer ready with 2× resolution selected](docs/screenshots/launcher.png)
 
 ## Controls
 
