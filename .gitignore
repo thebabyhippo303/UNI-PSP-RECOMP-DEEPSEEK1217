@@ -10,3 +10,5 @@ tools
 *.a
 *.so
 *.log
+__pycache__/
+*.pyc

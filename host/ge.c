@@ -15,6 +15,7 @@
 #include "host.h"
 #include "nimbus_ge_decoder.h"
 #include "providence/eop.h"
+#include "hud_font.h"
 
 #define WWIN 960
 #define HWIN 544
@@ -42,10 +43,10 @@ typedef struct HostGe {
   uint32_t* xbuf;
   int has_win;
   int win_w, win_h;
+  int base_w, base_h;
   int fullscreen;
   int hud;
   Atom wm_delete;
-  XFontStruct* font;
   unsigned long col_bg, col_text, col_good, col_dim;
   // performance metrics
   double fps, frame_ms, emu_ms;
@@ -136,33 +137,34 @@ static void present_ensure_image(HostGe* g, int w, int h) {
                         (char*)g->xbuf, (unsigned)w, (unsigned)h, 32, w * 4);
 }
 
+static void present_toggle_fullscreen(HostMachine* m);
+
 void present_init(HostMachine* m) {
   HostGe* g = m->ge;
   if (!g || m->headless) return;
   g->dpy = XOpenDisplay(NULL);
   if (!g->dpy) { machine_log(m, "[present] no X display; running headless-style\n"); return; }
   int scr = DefaultScreen(g->dpy);
-  g->win_w = WWIN; g->win_h = HWIN;
-  g->win = XCreateSimpleWindow(g->dpy, RootWindow(g->dpy, scr), 0, 0, WWIN, HWIN, 0,
+  g->base_w = m->win_w > 0 ? m->win_w : WWIN;
+  g->base_h = m->win_h > 0 ? m->win_h : HWIN;
+  g->win_w = g->base_w; g->win_h = g->base_h;
+  g->win = XCreateSimpleWindow(g->dpy, RootWindow(g->dpy, scr), 0, 0, (unsigned)g->base_w, (unsigned)g->base_h, 0,
                                BlackPixel(g->dpy, scr), BlackPixel(g->dpy, scr));
   XStoreName(g->dpy, g->win, "Naruto Shippuden: Ultimate Ninja Impact - Nimbus Recomp (Kit07)");
   XSelectInput(g->dpy, g->win, KeyPressMask | KeyReleaseMask | ExposureMask | StructureNotifyMask);
   g->wm_delete = XInternAtom(g->dpy, "WM_DELETE_WINDOW", False);
   XSetWMProtocols(g->dpy, g->win, &g->wm_delete, 1);
   g->gc = XCreateGC(g->dpy, g->win, 0, NULL);
-  g->font = XLoadQueryFont(g->dpy, "9x15bold");
-  if (!g->font) g->font = XLoadQueryFont(g->dpy, "9x15");
-  if (!g->font) g->font = XLoadQueryFont(g->dpy, "fixed");
-  if (g->font) XSetFont(g->dpy, g->gc, g->font->fid);
   g->col_bg = rgb_pixel(g->dpy, scr, 12, 14, 18);
   g->col_text = rgb_pixel(g->dpy, scr, 232, 238, 244);
   g->col_good = rgb_pixel(g->dpy, scr, 120, 230, 150);
   g->col_dim = rgb_pixel(g->dpy, scr, 150, 160, 172);
-  g->hud = 1;
-  present_ensure_image(g, WWIN, HWIN);
+  g->hud = m->start_hud ? 1 : 0;
+  present_ensure_image(g, g->base_w, g->base_h);
   XMapWindow(g->dpy, g->win);
   XFlush(g->dpy);
   g->has_win = 1;
+  if (m->start_fullscreen) present_toggle_fullscreen(m);
 }
 
 static void present_toggle_fullscreen(HostMachine* m) {
@@ -183,7 +185,7 @@ static void present_toggle_fullscreen(HostMachine* m) {
   XSendEvent(g->dpy, DefaultRootWindow(g->dpy), False, SubstructureRedirectMask | SubstructureNotifyMask, &e);
   if (!g->fullscreen) {
     /* restore the default windowed size */
-    XMoveResizeWindow(g->dpy, g->win, 0, 0, WWIN, HWIN);
+    XMoveResizeWindow(g->dpy, g->win, 0, 0, (unsigned)g->base_w, (unsigned)g->base_h);
   }
   XFlush(g->dpy);
   machine_log(m, "[host] fullscreen %s\n", g->fullscreen ? "on" : "off");
@@ -286,33 +288,76 @@ void present_pump(HostMachine* m) {
   }
 }
 
+/* ---- software HUD, blended straight into the presented frame (single XPutImage = no flicker) ---- */
+static inline void hud_blend(uint32_t* buf, int bw, int bh, int x, int y, uint32_t rgb, int alpha) {
+  if (x < 0 || y < 0 || x >= bw || y >= bh) return;
+  uint32_t dst = buf[(size_t)y * bw + x];
+  int dr = (dst >> 16) & 255, dg = (dst >> 8) & 255, db = dst & 255;
+  int sr = (rgb >> 16) & 255, sg = (rgb >> 8) & 255, sb = rgb & 255;
+  int r = (sr * alpha + dr * (255 - alpha)) / 255;
+  int g = (sg * alpha + dg * (255 - alpha)) / 255;
+  int b = (sb * alpha + db * (255 - alpha)) / 255;
+  buf[(size_t)y * bw + x] = ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
+}
+static void hud_round_rect(uint32_t* buf, int bw, int bh, int x, int y, int w, int h, int r, uint32_t rgb, int alpha) {
+  for (int j = 0; j < h; j++) {
+    for (int i = 0; i < w; i++) {
+      int dx = i < r ? r - i : (i >= w - r ? i - (w - r - 1) : 0);
+      int dy = j < r ? r - j : (j >= h - r ? j - (h - r - 1) : 0);
+      if (dx && dy && dx * dx + dy * dy > r * r) continue;
+      hud_blend(buf, bw, bh, x + i, y + j, rgb, alpha);
+    }
+  }
+}
+static void hud_text(uint32_t* buf, int bw, int bh, int x, int y, int scale, uint32_t rgb, int alpha, const char* s) {
+  for (; *s; s++) {
+    int ch = (unsigned char)*s;
+    if (ch >= 'a' && ch <= 'z') ch -= 32;
+    if (ch < 32 || ch > 95) ch = '?';
+    const unsigned char* glyph = kHudFont[ch - 32];
+    for (int row = 0; row < 7; row++) {
+      unsigned bits = glyph[row];
+      for (int col = 0; col < 5; col++) {
+        if (!(bits & (1u << (4 - col)))) continue;
+        for (int sy = 0; sy < scale; sy++)
+          for (int sx = 0; sx < scale; sx++)
+            hud_blend(buf, bw, bh, x + col * scale + sx, y + row * scale + sy, rgb, alpha);
+      }
+    }
+    x += 6 * scale;
+  }
+}
 static void draw_hud(HostMachine* m) {
   HostGe* g = m->ge;
-  if (!g || !g->font) return;
-  char l1[160], l2[160], l3[160];
+  if (!g || !g->xbuf || !g->img) return;
+  int bw = g->win_w, bh = g->win_h;
+  uint32_t* buf = g->xbuf;
+  int scale = (bw >= 1400) ? 2 : (bw >= 700 ? 2 : 1);
+  if (bh < 300) scale = 1;
+  int cols = 44;
+  int pad = 7 * scale;
+  int line_h = 9 * scale + 4 * scale;
+  int box_w = cols * 6 * scale + pad * 2;
+  int box_h = 3 * line_h + pad * 2 - 2 * scale;
+  int bx = 4 * scale, by = 4 * scale;
+  if (box_w > bw - 8) box_w = bw - 8;
+  if (box_h > bh - 8) box_h = bh - 8;
+  /* border, body, left accent bar */
+  hud_round_rect(buf, bw, bh, bx, by, box_w, box_h, 5 * scale, 0xff8a3d, 170);
+  hud_round_rect(buf, bw, bh, bx + 1, by + 1, box_w - 2, box_h - 2, 5 * scale - 1, 0x0b0e14, 218);
+  for (int j = 3 * scale; j < box_h - 3 * scale; j++)
+    for (int i = 0; i < 3 * scale; i++)
+      hud_blend(buf, bw, bh, bx + 2 * scale + i, by + j, 0xff8a3d, 235);
   int iscale = g->scale > 0 ? g->scale : m->scale;
-  snprintf(l1, sizeof l1, "FPS %5.1f   frame %4.1f ms   emu %4.1f ms", g->fps, g->frame_ms, g->emu_ms);
-  snprintf(l2, sizeof l2, "internal %dx (%dx%d)   window %dx%d", iscale, 480 * iscale, 272 * iscale, g->win_w, g->win_h);
-  snprintf(l3, sizeof l3, "F1 HUD   F2 resolution   F11 fullscreen");
-  int lh = g->font->ascent + g->font->descent + 2;
-  int tw = XTextWidth(g->font, l1, (int)strlen(l1));
-  int tw2 = XTextWidth(g->font, l2, (int)strlen(l2));
-  if (tw2 > tw) tw = tw2;
-  int tw3 = XTextWidth(g->font, l3, (int)strlen(l3));
-  if (tw3 > tw) tw = tw3;
-  int pad = 8;
-  int bw = tw + pad * 2, bh = lh * 3 + pad * 2;
-  if (bw > g->win_w - 16) bw = g->win_w - 16;
-  if (bh > g->win_h - 16) bh = g->win_h - 16;
-  XSetForeground(g->dpy, g->gc, g->col_bg);
-  XFillRectangle(g->dpy, g->win, g->gc, 8, 8, (unsigned)bw, (unsigned)bh);
-  int ty = 8 + pad + g->font->ascent;
-  XSetForeground(g->dpy, g->gc, g->col_good);
-  XDrawString(g->dpy, g->win, g->gc, 8 + pad, ty, l1, (int)strlen(l1));
-  XSetForeground(g->dpy, g->gc, g->col_text);
-  XDrawString(g->dpy, g->win, g->gc, 8 + pad, ty + lh, l2, (int)strlen(l2));
-  XSetForeground(g->dpy, g->gc, g->col_dim);
-  XDrawString(g->dpy, g->win, g->gc, 8 + pad, ty + lh * 2, l3, (int)strlen(l3));
+  char l1[160], l2[160], l3[160];
+  snprintf(l1, sizeof l1, "FPS %5.1f   FRAME %4.1f MS   EMU %4.1f MS", g->fps, g->frame_ms, g->emu_ms);
+  snprintf(l2, sizeof l2, "INTERNAL %dX (%dx%d)   WINDOW %dx%d", iscale, 480 * iscale, 272 * iscale, bw, bh);
+  snprintf(l3, sizeof l3, "F1 HUD   F2 RESOLUTION   F11 FULLSCREEN");
+  int tx = bx + 6 * scale + pad;
+  int ty = by + pad;
+  hud_text(buf, bw, bh, tx, ty, scale, 0x86efac, 255, l1);
+  hud_text(buf, bw, bh, tx, ty + line_h, scale, 0xf1f5f9, 245, l2);
+  hud_text(buf, bw, bh, tx, ty + line_h * 2, scale, 0x94a3b8, 235, l3);
 }
 
 void present_frame(HostMachine* m, const uint8_t* rgba, int w, int h, int field) {
@@ -341,15 +386,14 @@ void present_frame(HostMachine* m, const uint8_t* rgba, int w, int h, int field)
       drow[x] = ((uint32_t)p[0] << 16) | ((uint32_t)p[1] << 8) | (uint32_t)p[2];
     }
   }
-  XPutImage(g->dpy, g->win, g->gc, g->img, 0, 0, 0, 0, (unsigned)dw, (unsigned)dh);
   if (g->hud) draw_hud(m);
+  XPutImage(g->dpy, g->win, g->gc, g->img, 0, 0, 0, 0, (unsigned)dw, (unsigned)dh);
   XFlush(g->dpy);
 }
 
 void present_close(HostMachine* m) {
   HostGe* g = m->ge;
   if (!g || !g->has_win) return;
-  if (g->font) { XFreeFont(g->dpy, g->font); g->font = NULL; }
   if (g->img) { g->img->data = NULL; XDestroyImage(g->img); g->img = NULL; }
   XFreeGC(g->dpy, g->gc);
   XDestroyWindow(g->dpy, g->win);

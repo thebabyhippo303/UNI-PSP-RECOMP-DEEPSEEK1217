@@ -62,6 +62,12 @@ int main(int argc, char** argv) {
     else if (!strcmp(argv[i], "--verbose")) m->verbose = 1;
     else if (!strcmp(argv[i], "--trace")) { m->verbose = 1; m->hle_trace = 1; }
     else if (!strcmp(argv[i], "--scale") && i + 1 < argc) m->scale = atoi(argv[++i]);
+    else if (!strcmp(argv[i], "--window") && i + 1 < argc) {
+      int ww = 0, wh = 0;
+      if (sscanf(argv[++i], "%dx%d", &ww, &wh) == 2 && ww >= 320 && wh >= 180) { m->win_w = ww; m->win_h = wh; }
+    }
+    else if (!strcmp(argv[i], "--fullscreen")) m->start_fullscreen = 1;
+    else if (!strcmp(argv[i], "--no-hud")) m->start_hud = 0;
     else if (!strcmp(argv[i], "--frames") && i + 1 < argc) m->max_frames = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--timeout") && i + 1 < argc) m->timeout_sec = atof(argv[++i]);
     else if (!strcmp(argv[i], "--route") && i + 1 < argc) route = argv[++i];

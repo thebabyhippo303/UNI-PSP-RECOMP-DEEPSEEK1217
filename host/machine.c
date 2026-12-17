@@ -60,6 +60,8 @@ void machine_init(HostMachine* m) {
   m->now_us = 0;
   m->start_wall_ms = wall_ms();
   m->scale = 1;
+  m->win_w = 960; m->win_h = 544;
+  m->start_hud = 1;
   m->ge_cbid = 0xffffffffu;
 }
 

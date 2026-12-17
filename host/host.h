@@ -117,6 +117,9 @@ typedef struct HostMachine {
   struct HostGe *ge;
   int headless;
   int scale;
+  int win_w, win_h;         // requested window size (default 960x544)
+  int start_fullscreen;     // open fullscreen at start
+  int start_hud;            // performance HUD on at start (default 1)
   int verbose;
   const char* shot_dir;
   uint64_t shot_frames[64]; int shot_n; int shot_taken[64];

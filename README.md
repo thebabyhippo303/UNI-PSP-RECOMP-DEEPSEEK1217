@@ -18,7 +18,7 @@ This repo contains **only our own source and scripts**. It ships no ISO, no decr
 - Linux x86_64 with an X11 desktop (Xvfb is used during input preparation)
 - `clang-20` (or `clang`), `gcc`, `cmake`, `make`, `git`, `7z` (p7zip-full), `curl`, `python3`, `Xvfb`
 - Development packages: X11 (`libx11-dev`), libpng (`libpng-dev`), pthread, dl
-- [Nimbus Lifter Kit 07](https://github.com/thebabyhippo303/hashi-lib) (`nimbus-lifter-07` checkout; set `NIMBUS_LIFTER`)
+- [Nimbus Lifter Kit 07](https://github.com/thebabyhippo303/Nimbus-Lifter) (`nimbus-lifter-07` checkout; set `NIMBUS_LIFTER`; first use of the lifter is this repo)
 - Eye of Providence v0.1 release tree (set `EOP_DIR`, default `~/eye-of-providence-release`)
 - About 4 GB free disk for the lifted core and decrypted install data
 
@@ -35,6 +35,9 @@ export EOP_DIR=/path/to/eye-of-providence-release
 scripts/build_all.sh /path/to/Naruto\ Shippuden\ -\ Ultimate\ Ninja\ Impact\ \(USA\).iso
 
 scripts/run.sh /path/to/Naruto\ Shippuden\ -\ Ultimate\ Ninja\ Impact\ \(USA\).iso
+
+# or open the graphical launcher (PLAY, ISO picker, resolution/window/HUD/fullscreen settings)
+scripts/launcher.sh
 ```
 
 Individual steps:
@@ -45,6 +48,7 @@ Individual steps:
 | `scripts/make_core.sh ISO [--force]` | Runs PPSSPP briefly with `DumpFileTypes=1` to obtain `work/ULUS10582.elf`; runs `nimbus-lift --target psp --input ... --out lift --units 64`; verifies `SOURCE-SHA256SUMS` and compiles `lift/source/lifted.o`; decrypts `PSP_GAME/INSDIR/0007.BIN` and `0012.BIN` into `work/decrypted/` |
 | `scripts/build_host.sh` | Compiles `host/*.c` and links against `lift/source/lifted.o`, hashi-lib and Eye of Providence |
 | `scripts/run.sh ISO [opts]` | Launches `build/nimbus_impact_host` with the lifted core, your ISO, the memory-stick folder and decrypted inputs |
+| `scripts/launcher.sh` | Opens the GTK3 graphical launcher (`launcher/launcher.py`): PLAY, Choose ISO, Build core, internal resolution, window size, fullscreen, HUD, Controls and About dialogs |
 
 All generated data stays under `work/`, `lift/`, `build/` and `tools/`, which are git-ignored.
 
@@ -73,7 +77,7 @@ Host features:
 | `F11` or `Alt+Enter` | Toggle fullscreen |
 | — | Window is resizable; the picture keeps its aspect ratio with black bars |
 
-The HUD is drawn by the host window (X11), not by the game, and is on by default.
+The HUD is rendered in software straight into the presented frame (single `XPutImage`, no flicker), not by the game, and is on by default. Extra host flags: `--scale N`, `--window WxH`, `--fullscreen`, `--no-hud`.
 
 ## Source layout
 
@@ -98,6 +102,7 @@ scripts/           setup / core / host build / run scripts
 - Initial repository push (`798d625`, host runtime + scripts + provenance + HUD/resolution/fullscreen): **~2.5 hours elapsed** (2 h 36 m 49 s).
 - Input tap fix (`3d09a22`, two-frame tap hold so X X registers as Ninja Dash): ~2 h 38 m elapsed.
 - README timeline record: **2 h 40 m elapsed** (Owner's clock).
+- Flicker-free software HUD, graphical launcher, Nimbus-Lifter repo link: **2 h 55 m elapsed**.
 - Later commits record the elapsed time the Owner gives before each push.
 
 ## Current status
@@ -106,7 +111,8 @@ Work in progress, built to reach a first playable fight:
 
 - Boots the game through the splash, title, menus and tutorial into the 3D overworld with working GE rendering and input.
 - Known gaps: audio is silent (ATRAC streams are parsed and paced, PCM is zeroed); several PSP services are stubs; save data is minimal; some mission/battle transitions are still being fixed.
-- Host features implemented: performance HUD, internal resolution selector, fullscreen, resizable window, priority-aware thread scheduler, proper lightweight mutexes, 5-second thread-state watchdog in the log.
+- Host features implemented: flicker-free software performance HUD (FPS, frame/emu ms, internal resolution, window size), internal resolution selector 1x–4x, fullscreen, resizable aspect-fit window, 2-frame minimum tap hold so X X dashes work, priority-aware thread scheduler, proper lightweight mutexes, 5-second thread-state watchdog in the log.
+- Graphical launcher implemented: banner, PLAY, Choose ISO, Build core (streams `scripts/build_all.sh` log), resolution/window/fullscreen/HUD settings, Controls and About & provenance dialogs, GitHub link.
 
 ## License and provenance
 

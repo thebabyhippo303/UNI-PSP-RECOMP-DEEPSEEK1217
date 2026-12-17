@@ -11,7 +11,9 @@ Written from scratch for this task on 2026-12-17 (DeepSeek 1217):
 - `host/machine.c` — guest fast memory, cooperative fiber threads with PSP-priority scheduling, virtual time/vblank pacing, synchronization wake logic, watchdog, lifted-core hook functions (`nimbus_psp_budget_expired`, `nimbus_psp_trap`, `nimbus_psp_hle_call`, …).
 - `host/hle.c` — HLE implementations of the imported PSP user-mode services: ThreadMan threads/semaphores/event flags/mailboxes/callbacks/lightweight mutexes, SysMem allocation, module/stdio/IO/savedata/OSK utility, audio channel pacing, an ATRAC3plus RIFF/stream parser with silent PCM decode, GE/display/controller/UMD services, misc stubs.
 - `host/hle_table.h` — import stub/NID table for ULUS10582 (addresses and NIDs derived from the user's own executable at lift time).
-- `host/ge.c` — GE display-list decode driver over Eye of Providence's decoder, frame presentation through Eye of Providence + X11, PNG snapshots, performance HUD, internal resolution selector, fullscreen toggle, aspect-preserving scaling, audio timing hooks.
+- `host/ge.c` — GE display-list decode driver over Eye of Providence's decoder, frame presentation through Eye of Providence + X11, PNG snapshots, flicker-free software performance HUD blended into the frame, internal resolution selector, fullscreen toggle, aspect-preserving scaling, audio timing hooks.
+- `host/hud_font.h` — 5x7 bitmap font generated for the HUD.
+- `launcher/launcher.py` — GTK3 graphical launcher (PIL-rendered banner, settings, PLAY, Build core, Controls/About dialogs).
 - `input-tools/pgddec.c` — dev-only input-preparation helper that decrypts PGD data using the libkirk API.
 - `scripts/*.sh` — dependency setup, EBOOT dump, lifting, PGD decryption, host build and launch scripts.
 
@@ -19,7 +21,7 @@ Written from scratch for this task on 2026-12-17 (DeepSeek 1217):
 
 | Component | Source | How it is used |
 |---|---|---|
-| Nimbus Lifter Kit 07 | official Nimbus tooling (user-supplied checkout, `NIMBUS_LIFTER`) | Translates the user's decrypted EBOOT ELF into C (`lift/source/`, `lift/media/relocated.elf`). Generated output stays local and is git-ignored. |
+| Nimbus Lifter Kit 07 | https://github.com/thebabyhippo303/Nimbus-Lifter (user-supplied checkout, `NIMBUS_LIFTER`) | Translates the user's decrypted EBOOT ELF into C (`lift/source/`, `lift/media/relocated.elf`). Generated output stays local and is git-ignored. First use of the lifter was this port. |
 | hashi-lib | https://github.com/thebabyhippo303/hashi-lib | Linked into the host for PSP disc (ISO/CSO) and memory-stick file I/O (`libhashi_psp_io.a`, `libhashi_psp_cso.a`). Fetched and built by `scripts/setup.sh`. |
 | Eye of Providence v0.1 | official Nimbus release tree (user-supplied, `EOP_DIR`) | Renderer shared library (`libsagas_live_graphics.so`), its public headers (`providence/eop.h`), and the PSP GE decoder sources (`ge_decoder.c`, `ge_ops.c`, `ge_validate.c`, `ge_vtx.c`, `tex_decode.c`, `tex_key.c`) compiled into the host by `scripts/build_host.sh`. |
 | PPSSPP v2.0.1 AppImage | https://github.com/hrydgard/ppsspp/releases | Dev-only black-box input-preparation tool. `scripts/make_core.sh` runs it briefly with `DumpFileTypes=1` on the user's own ISO to obtain the decrypted EBOOT dump; no PPSSPP code is in the port. |
