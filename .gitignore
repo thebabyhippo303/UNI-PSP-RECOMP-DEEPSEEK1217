@@ -1,0 +1,12 @@
+# Game-derived and tool-derived inputs stay out of the repository.
+work/
+lift
+build/
+tools
+*.iso
+*.dec
+*.elf
+*.o
+*.a
+*.so
+*.log
