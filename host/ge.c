@@ -207,9 +207,15 @@ static void present_cycle_scale(HostMachine* m) {
   machine_log(m, "[host] could not open any internal resolution\n");
 }
 
-static uint32_t g_rel_bits[32];
+/* Input tap shaping: a tap is held for at least 2 frames (35 ms) so the 60 Hz
+ * game poll always sees it, but releases immediately after that so quick
+ * double-taps (Ninja Dash: X X) produce two clean press/release edges instead
+ * of merging into one long hold (which the game reads as a double jump). */
+static uint64_t g_press_at[32];
 static uint64_t g_rel_at[32];
+static uint8_t g_rel_pending[32];
 static int g_rel_n;
+static int bit_index(uint32_t bit) { int i = 0; while (bit && i < 31) { bit >>= 1; i++; } return i; }
 static void key_event(HostMachine* m, KeySym ks, int down) {
   uint32_t bit = 0;
   switch (ks) {
@@ -228,11 +234,22 @@ static void key_event(HostMachine* m, KeySym ks, int down) {
     case XK_Escape: machine_stop(m, 0); return;
     default: return;
   }
+  int idx = bit_index(bit);
+  uint64_t now = g_now_ms();
   if (down) {
     m->pad_buttons |= bit;
-    for (int i = 0; i < g_rel_n; i++) if (g_rel_bits[i] == bit) { g_rel_bits[i] = g_rel_bits[--g_rel_n]; g_rel_at[i] = g_rel_at[g_rel_n]; break; }
+    g_press_at[idx] = now;
+    g_rel_pending[idx] = 0;
   } else {
-    if (g_rel_n < 32) { g_rel_bits[g_rel_n] = bit; g_rel_at[g_rel_n] = g_now_ms() + 140; g_rel_n++; }
+    if (!(m->pad_buttons & bit)) return;
+    if (now - g_press_at[idx] >= 35) {
+      m->pad_buttons &= ~bit;
+      g_rel_pending[idx] = 0;
+    } else {
+      g_rel_pending[idx] = 1;
+      g_rel_at[idx] = g_press_at[idx] + 35;
+      g_rel_n++;
+    }
   }
 }
 
@@ -240,9 +257,12 @@ void present_pump(HostMachine* m) {
   HostGe* g = m->ge;
   if (!g || !g->has_win) return;
   { uint64_t now = g_now_ms();
-    for (int i = 0; i < g_rel_n; ) {
-      if (now >= g_rel_at[i]) { m->pad_buttons &= ~g_rel_bits[i]; g_rel_bits[i] = g_rel_bits[--g_rel_n]; g_rel_at[i] = g_rel_at[g_rel_n]; }
-      else i++;
+    for (int i = 0; i < 32; i++) {
+      if (g_rel_pending[i] && now >= g_rel_at[i]) {
+        m->pad_buttons &= ~(1u << i);
+        g_rel_pending[i] = 0;
+        if (g_rel_n > 0) g_rel_n--;
+      }
     }
   }
   while (XPending(g->dpy)) {
