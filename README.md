@@ -29,7 +29,12 @@ This repository includes source, scripts and screenshots. It ships no ISO, no de
 
 ## Requirements
 
-- Linux x86_64 with an X11 desktop (Xvfb is used during input preparation)
+- Linux x86_64 with an X11 desktop (Xvfb is used during input preparation).
+  On a Wayland-only desktop, run Xwayland as a window and point the game at
+  it: `Xwayland :12 -geometry 960x544 -noreset -shm &` then
+  `DISPLAY=:12 scripts/run.sh ISO`. With no window manager there, give the
+  game window keyboard focus once (`DISPLAY=:12 xdotool search --name Naruto
+  windowfocus`).
 - `clang-20` (or `clang`), `gcc`, `cmake`, `make`, `git`, `7z` (p7zip-full), `curl`, `python3`, `Xvfb`
 - Development packages: X11 (`libx11-dev`), libpng (`libpng-dev`), pthread, dl
 - [Nimbus Lifter Kit 07](https://github.com/thebabyhippo303/Nimbus-Lifter) (`nimbus-lifter-07` checkout; set `NIMBUS_LIFTER`; first use of the lifter is this repo)
