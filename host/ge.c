@@ -234,6 +234,10 @@ static void key_event(HostMachine* m, KeySym ks, int down) {
     case XK_BackSpace: bit = 0x001; break;                     // Select
     case XK_q: case XK_Q: bit = 0x100; break;                  // L
     case XK_e: case XK_E: bit = 0x200; break;                  // R
+    case XK_i: case XK_I: bit = 1u << 16; break;               // analog stick north (sceCtrl turns 16-19 into Lx / Ly)
+    case XK_k: case XK_K: bit = 1u << 18; break;               // stick south
+    case XK_j: case XK_J: bit = 1u << 19; break;               // stick west
+    case XK_l: case XK_L: bit = 1u << 17; break;               // stick east
     case XK_Escape: machine_stop(m, 0); return;
     default: return;
   }

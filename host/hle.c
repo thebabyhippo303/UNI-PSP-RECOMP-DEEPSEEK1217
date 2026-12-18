@@ -1052,12 +1052,15 @@ int hle_call(NimbusPspCtx* c, uint32_t nid) {
   case H_sceCtrlReadBufferPositive: {
     uint32_t buf = A0; int n = (int)A1;
     if (!buf) RET(0);
-    uint32_t btns = input_current(m);
+    // bits 16-19 of the host's pad are the analog stick (i / l / k / j: north, east, south, west), not buttons
+    const uint32_t raw = input_current(m), btns = raw & ~0xF0000u;
+    const int lx = 128 + ((raw & (1u << 17)) ? 127 : 0) - ((raw & (1u << 19)) ? 128 : 0);
+    const int ly = 128 + ((raw & (1u << 18)) ? 127 : 0) - ((raw & (1u << 16)) ? 128 : 0);
     if (m->hle_trace && (btns || (m->fields >= 295 && m->fields <= 320))) machine_log(m, "[ctrl] ReadBufferPositive buttons=%08x field=%llu\n", btns, (unsigned long long)m->fields);
     for (int i = 0; i < n && i < 4; i++) {
       wr32(m, buf + i * 16, (uint32_t)(m->now_us / 1000u));
       wr32(m, buf + i * 16 + 4, btns);
-      wr8(m, buf + i * 16 + 8, 128); wr8(m, buf + i * 16 + 9, 128);
+      wr8(m, buf + i * 16 + 8, (uint8_t)lx); wr8(m, buf + i * 16 + 9, (uint8_t)ly);
     }
     RET(n > 1 ? 1 : n);
   }

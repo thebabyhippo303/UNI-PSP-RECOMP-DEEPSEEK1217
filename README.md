@@ -83,6 +83,7 @@ Game pad (PSP):
 | PSP | Key |
 |---|---|
 | D-pad | Arrow keys |
+| Analog stick | `I` / `J` / `K` / `L` (north, west, south, east) |
 | Cross (confirm) | `Z` or `Space` |
 | Circle | `X` |
 | Square | `A` |
